@@ -1,0 +1,160 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Efek Doppler Kontekstual</title>
+<style>
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(#04174a,#0d3f8a);
+color:white;text-align:center;
+}
+h1{color:#ffcc33}
+.panel{
+padding:15px;
+background:#0a2d6f;
+}
+button,select,input{
+padding:10px;
+margin:5px;
+border-radius:10px;
+}
+canvas{
+background:#081c44;
+border:3px solid #ffcc33;
+border-radius:15px;
+}
+.info{
+width:80%;
+margin:auto;
+padding:10px;
+background:#12387d;
+border-radius:15px;
+}
+</style>
+</head>
+<body>
+
+<h1>DOPPLER EFFECT DALAM KEHIDUPAN SEHARI-HARI</h1>
+
+<div class="panel">
+Pilih situasi:
+<select id="mode">
+<option value="ambulance">🚑 Ambulans</option>
+<option value="train">🚄 Kereta Api</option>
+<option value="motor">🏍 Motor Balap</option>
+</select>
+
+<button onclick="toggle()">▶ Play/Pause</button>
+<label>Kecepatan:</label>
+<input type="range" id="speed" min="1" max="10" value="5">
+</div>
+
+<canvas id="cv" width="1200" height="500"></canvas>
+
+<div class="info">
+<h3>Penjelasan Kontekstual</h3>
+<p id="teks">
+Saat ambulans mendekat, sirine terdengar lebih tinggi. Saat menjauh, nada terdengar lebih rendah.
+</p>
+</div>
+
+<script>
+let cv=document.getElementById("cv");
+let ctx=cv.getContext("2d");
+
+let x=50;
+let run=true;
+let waves=[];
+
+let audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+let osc=audioCtx.createOscillator();
+let gain=audioCtx.createGain();
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+gain.gain.value=0.03;
+osc.start();
+
+function toggle(){run=!run;}
+
+mode.onchange=()=>{
+if(mode.value=="ambulance"){
+teks.innerHTML="Saat ambulans mendekat, sirine terdengar lebih tinggi. Saat menjauh, nada terdengar lebih rendah.";
+}
+if(mode.value=="train"){
+teks.innerHTML="Saat kereta mendekat ke peron, suara klakson terdengar lebih tinggi lalu turun saat menjauh.";
+}
+if(mode.value=="motor"){
+teks.innerHTML="Motor balap yang melintas cepat menghasilkan perubahan nada saat melewati penonton.";
+}
+}
+
+function drawObj(){
+let m=mode.value;
+
+if(m=="ambulance"){
+ctx.fillStyle="white";
+ctx.fillRect(x,250,100,50);
+ctx.fillStyle="red";
+ctx.fillRect(x,270,100,15);
+}
+
+if(m=="train"){
+ctx.fillStyle="silver";
+ctx.fillRect(x,250,160,50);
+ctx.fillRect(x+20,220,120,30);
+}
+
+if(m=="motor"){
+ctx.fillStyle="orange";
+ctx.fillRect(x,270,70,20);
+ctx.beginPath();
+ctx.arc(x+15,295,10,0,6.28);
+ctx.arc(x+55,295,10,0,6.28);
+ctx.fill();
+}
+}
+
+function animate(){
+ctx.clearRect(0,0,1200,500);
+
+ctx.fillStyle="#444";
+ctx.fillRect(0,320,1200,80);
+
+for(let w of waves){
+ctx.beginPath();
+ctx.strokeStyle="rgba(0,200,255,"+(1-w.r/400)+")";
+ctx.arc(w.x,w.y,w.r,0,6.28);
+ctx.stroke();
+w.r+=2;
+}
+
+drawObj();
+
+ctx.fillStyle="yellow";
+ctx.font="20px Arial";
+ctx.fillText("Nada tinggi (mendekat)",x+130,180);
+ctx.fillText("Nada rendah (menjauh)",x-180,180);
+
+if(run){
+let sp=Number(speed.value);
+x+=sp;
+if(x>1100)x=-100;
+
+if(Math.random()<0.08){
+waves.push({x:x+50,y:280,r:10});
+}
+
+let freq=(x<600)?700:300;
+osc.frequency.value=freq+sp*20;
+}
+
+requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
